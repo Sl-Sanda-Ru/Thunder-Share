@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Thunder Share
+GenericName=File Sharing
+Comment=Share files directly between computers over Thunderbolt / USB4
+Exec=tshare-gui
+Icon=thunder-share
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=thunderbolt;usb4;file;transfer;share;
+StartupWMClass=thunder-share

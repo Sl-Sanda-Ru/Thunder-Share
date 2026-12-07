@@ -1,0 +1,33 @@
+[package]
+name = "tshare-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tokio = { version = "1", features = ["rt", "io-util"] }
+tshare-core = { path = "../crates/tshare-core" }
+
+[workspace]
+
+[[bin]]
+name = "decode_msg"
+path = "fuzz_targets/decode_msg.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "read_frame"
+path = "fuzz_targets/read_frame.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "manifest"
+path = "fuzz_targets/manifest.rs"
+test = false
+doc = false

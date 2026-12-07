@@ -1,0 +1,38 @@
+#!/bin/sh
+# Thunder Share: tune a Thunderbolt/USB4 host-to-host network link for receive throughput.
+# Run by udev (60-thunder-share.rules) when a thunderbolt* network device appears.
+#  - thunderbolt-net has a single receive queue; spread TCP/IP receive processing (RPS)
+#    across the performance cores instead of the one core that takes the interrupt;
+#  - move the Thunderbolt host-controller interrupts onto a performance core (on hybrid
+#    Intel CPUs the kernel often places them on a slower efficiency core).
+# Set THUNDER_SHARE_DRYRUN=1 to print what would be written.
+set -u
+IF="${1:-thunderbolt0}"
+DRY="${THUNDER_SHARE_DRYRUN:-}"
+
+put() { # put <value> <file>
+    if [ -n "$DRY" ]; then echo "$1 > $2"; else echo "$1" > "$2" 2>/dev/null || true; fi
+}
+
+# Performance cores on hybrid CPUs, otherwise every online CPU.
+list=""
+[ -r /sys/devices/cpu_core/cpus ] && list=$(cat /sys/devices/cpu_core/cpus)
+[ -n "$list" ] || list=$(cat /sys/devices/system/cpu/online)
+cpus=$(echo "$list" | tr ',' '\n' | while IFS=- read -r a b; do seq "$a" "${b:-$a}"; done)
+[ -n "$cpus" ] || exit 0
+
+# RPS mask: hex, comma-separated 32-bit words, most significant first.
+# (Plain POSIX awk arithmetic: each CPU appears once, so adding powers of two sets its bit.)
+mask=$(echo "$cpus" | sort -un | awk 'BEGIN { m = 0 } { w = int($1 / 32); b[w] += 2 ^ ($1 % 32); if (w > m) m = w }
+    END { s = ""; for (i = m; i >= 0; i--) s = s (s == "" ? "" : ",") sprintf("%08x", b[i]); print s }')
+for q in /sys/class/net/"$IF"/queues/rx-*; do
+    [ -w "$q/rps_cpus" ] || [ -n "$DRY" ] && put "$mask" "$q/rps_cpus"
+done
+
+# Interrupt target: skip CPU 0 and its sibling (busy with housekeeping) when there are enough cores.
+n=$(echo "$cpus" | wc -l)
+if [ "$n" -gt 4 ]; then target=$(echo "$cpus" | sed -n 5p); else target=$(echo "$cpus" | tail -1); fi
+for irq in $(awk '/thunderbolt/ { sub(":", "", $1); print $1 }' /proc/interrupts); do
+    put "$target" "/proc/irq/$irq/smp_affinity_list"
+done
+exit 0

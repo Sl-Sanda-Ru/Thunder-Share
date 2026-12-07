@@ -1,0 +1,19 @@
+# Thunder Share: give every Thunderbolt/USB4 host-to-host link a link-local address.
+# NetworkManager's automatic "Wired connection" is dropped when the cable is replugged and is
+# not always recreated, which leaves the link up but without any IP address.
+[connection]
+id=Thunderbolt link (Thunder Share)
+uuid=5f0c6b2e-7a51-4c55-9d2e-74c3e1a0b6d1
+type=ethernet
+autoconnect=true
+autoconnect-priority=-10
+
+[match]
+interface-name=thunderbolt*
+
+[ipv4]
+method=link-local
+
+[ipv6]
+addr-gen-mode=eui64
+method=link-local

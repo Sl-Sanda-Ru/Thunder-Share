@@ -1,0 +1,2 @@
+# Thunder Share: tune Thunderbolt/USB4 host-to-host network links (thunderbolt-net) when they appear.
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="thunderbolt*", RUN+="/usr/lib/thunder-share/tune-thunderbolt-net %k"
